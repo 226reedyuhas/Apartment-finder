@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DMV Rent Affordability Calculator</title>
+<meta name="description" content="How much rent can you afford in the DC area? Enter your salary to see your budget and which DC, Maryland and Virginia neighborhoods fit.">
+<style>
+  :root {
+    --bg: #f7f6f3; --card: #ffffff; --text: #1d1d1f; --muted: #6b6b70; --line: #e4e2dc;
+    --accent: #1f4e79;
+    --comfortable: #1e7a46; --comfortable-bg: #e3f3e8;
+    --affordable: #2f6f9f;  --affordable-bg: #e3eef7;
+    --stretch: #9a6a00;     --stretch-bg: #fbf0d6;
+    --over: #8a8a8f;        --over-bg: #f0efec;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text); line-height: 1.5; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.9rem; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+  .inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 6px; }
+  .hint { font-weight: 400; color: var(--muted); }
+  .money-input { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: #fff; }
+  .money-input:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(31,78,121,.15); }
+  .money-input span { color: var(--muted); }
+  .money-input input { border: 0; outline: 0; font-size: 1.1rem; padding: 10px 6px; width: 100%; background: transparent; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; margin-top: 10px; accent-color: var(--accent); }
+  .budgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .budget { border-radius: 10px; padding: 14px 16px; }
+  .budget .name { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .budget .amt { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .budget .rule { font-size: .8rem; color: var(--muted); }
+  .b-comfortable { background: var(--comfortable-bg); } .b-comfortable .name { color: var(--comfortable); }
+  .b-affordable  { background: var(--affordable-bg); }  .b-affordable .name  { color: var(--affordable); }
+  .b-stretch     { background: var(--stretch-bg); }     .b-stretch .name     { color: var(--stretch); }
+  .note { font-size: .9rem; color: var(--muted); margin: 12px 0 0; }
+  .taxes { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .taxes td { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .taxes td:last-child { text-align: right; }
+  .taxes tr.total td { font-weight: 700; border-bottom: 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+  .table-wrap { overflow-x: auto; }
+  table.hoods { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 560px; }
+  .hoods th { text-align: right; font-size: .8rem; color: var(--muted); font-weight: 600; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+  .hoods th:first-child, .hoods td:first-child { text-align: left; }
+  .hoods td { padding: 6px; border-bottom: 1px solid var(--line); text-align: right; }
+  .pill { white-space: nowrap; display: inline-block; min-width: 76px; text-align: center; padding: 3px 8px; border-radius: 999px; font-size: .9rem; font-weight: 600; }
+  .comfortable { background: var(--comfortable-bg); color: var(--comfortable); }
+  .affordable  { background: var(--affordable-bg);  color: var(--affordable); }
+  .stretch     { background: var(--stretch-bg);     color: var(--stretch); }
+  .over        { background: var(--over-bg);        color: var(--over); text-decoration: line-through; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; font-size: .85rem; }
+  ul.fits { margin: 0; padding-left: 20px; columns: 2; }
+  @media (max-width: 600px) { ul.fits { columns: 1; } }
+  footer { font-size: .8rem; color: var(--muted); }
+  .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 8px; }
+  .area { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; background: #fff; }
+  .area .photo { position: relative; aspect-ratio: 16 / 9; background: var(--over-bg); }
+  .area .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .area .safety { position: absolute; top: 10px; right: 10px; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: .85rem; color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+  .safe-high { background: #1e7a46; } .safe-mid { background: #b07800; } .safe-low { background: #b3412e; }
+  .area .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .area h3 { margin: 0; font-size: 1.02rem; line-height: 1.3; }
+  .area .region-tag { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .area .dist { font-size: .85rem; display: flex; gap: 12px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+  .area .dist b { font-weight: 700; }
+  .rentgrid { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; font-size: .85rem; }
+  .rentgrid .pill { min-width: 0; font-size: .85rem; padding: 2px 8px; justify-self: end; }
+  .area .links { font-size: .85rem; margin-top: auto; padding-top: 6px; border-top: 1px solid var(--line); }
+  .area .links a, .hoods a, .best a { color: var(--accent); }
+  .area .credit { font-size: .7rem; color: var(--muted); }
+  .area .credit a { color: var(--muted); }
+  .safety-why { font-size: .75rem; color: var(--muted); }
+  ol.best { margin: 0; padding-left: 22px; }
+  ol.best li { margin-bottom: 6px; }
+  footer p { margin: 0 0 10px; }
+  .toggle { display: flex; align-items: center; gap: 8px; margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: .95rem; cursor: pointer; }
+  .toggle input { width: 18px; height: 18px; accent-color: var(--accent); }
+  #partnerFields { margin-top: 16px; }
+  #partnerFields[hidden] { display: none; }
+  .split { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-top: 16px; font-size: .9rem; }
+  .split-label { font-weight: 600; font-size: .85rem; }
+  .split label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 400; font-size: .9rem; cursor: pointer; }
+  .budget .shares { font-size: .8rem; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(0,0,0,.08); font-variant-numeric: tabular-nums; }
+  .taxes th { text-align: right; font-size: .8rem; color: var(--muted); font-weight: 600; padding: 4px 0 4px 12px; }
+  .taxes td + td { padding-left: 12px; }
+  select { width: 100%; font: inherit; font-size: 1.05rem; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); }
+  select:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(31,78,121,.15); }
+  .hoods tr.region td { text-align: left; font-weight: 700; padding-top: 16px; border-bottom: 2px solid var(--line); color: var(--accent); }
+  ul.fits li.fit-region { list-style: none; margin-left: -20px; font-weight: 700; color: var(--accent); break-after: avoid; }
+  ul.fits li.fit-region:not(:first-child) { margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>How much rent can you afford in the DMV?</h1>
+  <p class="sub">Enter your yearly salary to see your rent budget after taxes, and which neighborhoods in DC, Northern Virginia and suburban Maryland fit it.</p>
+
+  <section class="card">
+    <div class="inputs">
+      <div>
+        <label for="salary">Yearly salary <span class="hint">(before tax)</span></label>
+        <div class="money-input"><span>$</span><input id="salary" inputmode="numeric" value="85,000"></div>
+        <input id="salaryRange" type="range" min="30000" max="300000" step="1000" value="85000" aria-label="Salary slider">
+      </div>
+      <div>
+        <label for="debt">Monthly debt payments <span class="hint">(loans, car, cards)</span></label>
+        <div class="money-input"><span>$</span><input id="debt" inputmode="numeric" value="0"></div>
+      </div>
+      <div>
+        <label for="pretax">Yearly pre-tax deductions <span class="hint">(401k, health)</span></label>
+        <div class="money-input"><span>$</span><input id="pretax" inputmode="numeric" value="0"></div>
+      </div>
+      <div>
+        <label for="area">Where do you want to live?</label>
+        <select id="area">
+          <option value="all">Anywhere in the DMV</option>
+          <option value="DC">Washington, DC</option>
+          <option value="NOVA">Northern Virginia</option>
+          <option value="MOCO">Montgomery County, MD</option>
+          <option value="PG">Prince George's County, MD</option>
+        </select>
+      </div>
+    </div>
+
+    <label class="toggle"><input type="checkbox" id="hasPartner"> I'm splitting rent with a partner</label>
+
+    <div id="partnerFields">
+      <div class="inputs">
+        <div>
+          <label for="pSalary">Partner's yearly salary <span class="hint">(before tax)</span></label>
+          <div class="money-input"><span>$</span><input id="pSalary" inputmode="numeric" value="70,000"></div>
+          <input id="pSalaryRange" type="range" min="0" max="300000" step="1000" value="70000" aria-label="Partner salary slider">
+        </div>
+        <div>
+          <label for="pDebt">Partner's monthly debt payments</label>
+          <div class="money-input"><span>$</span><input id="pDebt" inputmode="numeric" value="0"></div>
+        </div>
+        <div>
+          <label for="pPretax">Partner's yearly pre-tax deductions</label>
+          <div class="money-input"><span>$</span><input id="pPretax" inputmode="numeric" value="0"></div>
+        </div>
+      </div>
+      <div class="split">
+        <span class="split-label">How will you split rent?</span>
+        <label><input type="radio" name="split" value="income" checked> By income <span class="hint">(higher earner pays more)</span></label>
+        <label><input type="radio" name="split" value="even"> 50/50</label>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 id="budgetTitle">Your monthly rent budget</h2>
+    <div class="budgets">
+      <div class="budget b-comfortable"><div class="name">Comfortable</div><div class="amt" id="bComfortable">–</div><div class="rule">25% of take-home pay</div><div class="shares" id="bComfortableShares" hidden></div></div>
+      <div class="budget b-affordable"><div class="name">Recommended</div><div class="amt" id="bRecommended">–</div><div class="rule">30% of gross pay</div><div class="shares" id="bRecommendedShares" hidden></div></div>
+      <div class="budget b-stretch"><div class="name">Stretch</div><div class="amt" id="bStretch">–</div><div class="rule">35% of gross pay</div><div class="shares" id="bStretchShares" hidden></div></div>
+    </div>
+    <p class="note" id="budgetCompare"></p>
+    <p class="note" id="landlordNote"></p>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2 id="taxTitle">Estimated yearly taxes</h2>
+      <table class="taxes" id="taxTable"></table>
+      <p class="note" id="taxNote"></p>
+    </section>
+    <section class="card">
+      <h2>Best matches for you</h2>
+      <p class="note" style="margin:0 0 10px">Areas where a 1BR or studio fits your recommended budget, safety is 6/10 or better, sorted by distance to your campus.</p>
+      <ol class="best" id="best"></ol>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Neighborhoods</h2>
+    <div class="filters">
+      <div>
+        <label for="campus">Distance to</label>
+        <select id="campus">
+          <option value="both">Both campuses (average)</option>
+          <option value="gu">Georgetown University</option>
+          <option value="jhu">Johns Hopkins DC (555 Pennsylvania Ave)</option>
+        </select>
+      </div>
+      <div>
+        <label for="sortBy">Sort by</label>
+        <select id="sortBy">
+          <option value="distance">Closest to campus</option>
+          <option value="safety">Safest</option>
+          <option value="price">Cheapest 1BR</option>
+        </select>
+      </div>
+      <div>
+        <label for="maxDist">Max distance</label>
+        <select id="maxDist">
+          <option value="999">Any distance</option>
+          <option value="2">Within 2 miles</option>
+          <option value="4">Within 4 miles</option>
+          <option value="7">Within 7 miles</option>
+          <option value="12">Within 12 miles</option>
+        </select>
+      </div>
+      <div>
+        <label for="minSafety">Safety</label>
+        <select id="minSafety">
+          <option value="1">Any score</option>
+          <option value="5">5/10 or better</option>
+          <option value="7">7/10 or better</option>
+          <option value="8">8/10 or better</option>
+        </select>
+      </div>
+    </div>
+    <label class="toggle" style="border:0;padding-top:0;margin-top:14px"><input type="checkbox" id="affordOnly"> Only show areas with something in my recommended budget</label>
+    <div class="legend">
+      <span class="pill comfortable">Comfortable</span>
+      <span class="pill affordable">Affordable</span>
+      <span class="pill stretch">Stretch</span>
+      <span class="pill over">Over budget</span>
+    </div>
+    <p class="note" id="count"></p>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="card">
+    <h2>English basements for rent in DC</h2>
+    <p class="note" style="margin:0 0 12px">English basements are apartments on the lower level of a DC rowhouse, usually with their own entrance. They often rent for 10–25% less than a 1BR apartment nearby. The rents below are estimates; the links open current listings.</p>
+    <div class="table-wrap"><table class="hoods" id="basements"></table></div>
+  </section>
+
+  <footer>
+    <p><strong>How the safety score works.</strong> It's based on reported violent crime (homicide, sexual assault, robbery and aggravated assault) per 1,000 residents in 2025. DC and Maryland scores use police incidents near each area (DC Metropolitan Police; Montgomery and Prince George's County Police open data) divided by Census 2020 population there. Virginia scores use FBI Crime Data Explorer totals for the whole police department area, so they can't show differences between neighborhoods. Scale: 10 = under 0.5 per 1,000, 8 = under 1.2, 6 = under 2.2, 4 = under 4, 2 = under 8, 1 = 8 or more. Busy downtown areas can score lower because visitors are counted in the crime but not the residents. It's a rough guide; check recent crime maps for any specific block.</p>
+    <p><strong>Distances</strong> are straight-line miles to Georgetown University's main campus (37th &amp; O St NW) and Johns Hopkins University's Bloomberg Center (555 Pennsylvania Ave NW). Travel time depends on Metro and traffic.</p>
+    <p><strong>Rents</strong> are approximate 2025–2026 medians; check current listings. Budget about $150–250 a month extra for utilities. Taxes use 2026 federal brackets; DC, Virginia and Maryland state brackets; Maryland county tax of 3.2% (Montgomery and Prince George's); Social Security (6.2% up to $184,500) and Medicare (1.45% + 0.9% over $200,000).</p>
+    <p><strong>Photos</strong> show each neighborhood, not specific apartments. They come from Wikimedia Commons under the licenses shown on each card.</p>
+  </footer>
+</main>
+
+<script>
+// ---- Tax tables (2026, single filer) ----
+const FED_STANDARD_DEDUCTION = 16100;
+const FEDERAL = [[12400,.10],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[640600,.35],[Infinity,.37]];
+const SS_RATE = .062, SS_WAGE_BASE = 184500, MEDICARE = .0145, ADD_MEDICARE = .009, ADD_MEDICARE_AT = 200000;
+
+// State and local income tax where you live. Each returns yearly tax from income after pre-tax deductions.
+const JURISDICTIONS = {
+  DC: {
+    label: "DC", taxLabel: "DC income tax",
+    tax: income => progressiveTax(Math.max(0, income - 16100), // DC follows the federal standard deduction
+      [[10000,.04],[40000,.06],[60000,.065],[250000,.085],[500000,.0925],[1000000,.0975],[Infinity,.1075]]),
+  },
+  VA: {
+    label: "Virginia", taxLabel: "Virginia income tax",
+    tax: income => progressiveTax(Math.max(0, income - 8750 - 930), // standard deduction + personal exemption
+      [[3000,.02],[5000,.03],[17000,.05],[Infinity,.0575]]),
+  },
+  MD: {
+    label: "Maryland", taxLabel: "Maryland state + county tax",
+    tax: income => {
+      // $3,350 standard deduction; $3,200 exemption that shrinks above $100k
+      const exemption = income <= 100000 ? 3200 : income <= 125000 ? 1600 : income <= 150000 ? 800 : 0;
+      const taxable = Math.max(0, income - 3350 - exemption);
+      const state = progressiveTax(taxable, [[1000,.02],[2000,.03],[3000,.04],[100000,.0475],[125000,.05],
+        [150000,.0525],[250000,.055],[500000,.0575],[1000000,.0625],[Infinity,.065]]);
+      return state + taxable * 0.032; // Montgomery and Prince George's county tax: 3.2%
+    },
+  },
+};
+
+// ---- Areas: approximate median rents [studio, 1BR, 2BR], location, 2025 safety data, photo ----
+const REGION_INFO = {
+  DC: { name: "Washington, DC", jur: "DC" },
+  NOVA: { name: "Northern Virginia", jur: "VA" },
+  MOCO: { name: "Montgomery County, MD", jur: "MD" },
+  PG: { name: "Prince George's County, MD", jur: "MD" },
+};
+const AREAS = [
+  {"name": "Navy Yard", "region": "DC", "lat": 38.8765, "lon": -77.0035, "rents": [2250, 2750, 3900], "crime": 3.69, "safety": 4, "safetySource": "DC police 2025 incidents within ¾ mile, per resident", "q": "Navy Yard, Washington, DC", "cl": "Navy Yard", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Latrobe_Gate%2C_Washington_Navy_Yard.jpg/960px-Latrobe_Gate%2C_Washington_Navy_Yard.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Latrobe_Gate,_Washington_Navy_Yard.jpg", "credit": "dbking", "license": "CC BY 2.0"},
+  {"name": "Georgetown", "region": "DC", "lat": 38.9097, "lon": -77.0654, "rents": [2000, 2700, 3900], "crime": 0.75, "safety": 9, "safetySource": "DC police 2025 incidents within ¾ mile, per resident", "q": "Georgetown, Washington, DC", "cl": "Georgetown", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Riggs_Bank%2C_Georgetown.jpg/960px-Riggs_Bank%2C_Georgetown.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Riggs_Bank,_Georgetown.jpg", "credit": "Ben Schumin", "license": "CC BY-SA 2.5"},
+  {"name": "Foggy Bottom / West End", "region": "DC", "lat": 38.9005, "lon": -77.05, "rents": [1900, 2600, 3800], "crime": 1.88, "safety": 6, "safetySource": "DC police 2025 incidents within ¾ mile, per resident", "q": "Foggy Bottom, Washington, DC", "cl": "Foggy Bottom", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Foggy_Bottom_rowhouses_1.jpg/960px-Foggy_Bottom_rowhouses_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Foggy_Bottom_rowhouses_1.jpg", "credit": "Wikipedian1234", "license": "CC BY 4.0"},
+  {"name": "Logan Circle", "region": "DC", "lat": 38.9096, "lon": -77.0297, "rents": [1950, 2650, 3800], "crime": 4.36, "safety": 3, "safetySource": "DC police 2025 incidents within ¾ mile, per resident", "q": "Logan Circle, Washington, DC", "cl": "Logan Circle", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Aerial_view_of_Logan_Circle.jpg/960px-Aerial_view_of_Logan_Circle.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Logan_Circle.jpg", "credit": "Carol M. Highsmith", "license": "Public domain"},
+  {"name": "Dupont Circle", "region": "DC", "lat": 38.9101, "lon": -77.0434, "rents": [1850, 2500, 3700], "crime": 2.14, "safety": 6, "safetySource": "DC police 2025 incidents within ¾ mile, per resident", "q": "Dupont Circle, Washington, DC", "cl": "Dupont Circle", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Dupont_Circle_fountain_-_facing_southwest.JPG/960px-Dupont_Circle_fountain_-_facing_southwest.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Dupont_Circle_fountain_-_facing_southwest.JPG", "credit": "APK", "license": "CC BY-SA 3.0"},
+  {"name": "Shaw", "region": "DC", "lat": 38.9126, "lon": -77.0219, "rents": [1900, 2550, 3600], "crime": 4.46, "safety": 3, "safetySource": "DC police 2025 incidents within ¾ mile, per resident", "q": "Shaw, Washington, DC", "cl": "Shaw", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/Asbury_Dwellings_%28cropped2%29.jpg/960px-Asbury_Dwellings_%28cropped2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Asbury_Dwellings_(cropped2).jpg", "credit": "AgnosticPreachersKid", "license": "CC BY-SA 3.0"},
+  {"name": "NoMa", "region": "DC", "lat": 38.907, "lon": -77.0035, "rents": [2000, 2550, 3500], "crime": 7.39, "safety": 2, "safetySource": "DC police 2025 incidents within ¾ mile, per resident", "q": "NoMa, Washington, DC", "cl": "NoMa", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/800_-_900_blocks_of_First_Street%2C_N.E..JPG/960px-800_-_900_blocks_of_First_Street%2C_N.E..JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:800_-_900_blocks_of_First_Street,_N.E..JPG", "credit": "AgnosticPreachersKid", "license": "CC BY-SA 3.0"},
+  {"name": "U Street", "region": "DC", "lat": 38.917, "lon": -77.0285, "rents": [1850, 2450, 3500], "crime": 3.7, "safety": 4, "safetySource": "DC police 2025 incidents within ¾ mile, per resident", "q": "U Street Corridor, Washington, DC", "cl": "U Street", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Lincoln_theatre_dc_%28cropped%29.jpg/960px-Lincoln_theatre_dc_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Lincoln_theatre_dc_(cropped).jpg", "credit": "Aude", "license": "CC BY-SA 2.5"},
+  {"name": "Capitol Hill", "region": "DC", "lat": 38.8867, "lon": -76.996, "rents": [1800, 2400, 3400], "crime": 1.96, "safety": 6, "safetySource": "DC police 2025 incidents within ¾ mile, per resident", "q": "Capitol Hill, Washington, DC", "cl": "Capitol Hill", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/8th_Street_SE_sidewalk_scene.jpg/960px-8th_Street_SE_sidewalk_scene.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:8th_Street_SE_sidewalk_scene.jpg", "credit": "Ted Eytan", "license": "CC BY-SA 2.0"},
+  {"name": "Adams Morgan", "region": "DC", "lat": 38.9215, "lon": -77.0422, "rents": [1700, 2250, 3200], "crime": 2.44, "safety": 5, "safetySource": "DC police 2025 incidents within ¾ mile, per resident", "q": "Adams Morgan, Washington, DC", "cl": "Adams Morgan", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/1800_block_of_California_Street%2C_NW.JPG/960px-1800_block_of_California_Street%2C_NW.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:1800_block_of_California_Street,_NW.JPG", "credit": "AgnosticPreachersKid", "license": "CC BY-SA 3.0"},
+  {"name": "Tenleytown", "region": "DC", "lat": 38.948, "lon": -77.0796, "rents": [1700, 2300, 3200], "crime": 0.78, "safety": 9, "safetySource": "DC police 2025 incidents within ¾ mile, per resident", "q": "Tenleytown, Washington, DC", "cl": "Tenleytown", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Washington_College_of_Law_Capital_Building_%28cropped%29.jpg/960px-Washington_College_of_Law_Capital_Building_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Washington_College_of_Law_Capital_Building_(cropped).jpg", "credit": "Rockhead126", "license": "CC BY-SA 4.0"},
+  {"name": "Woodley / Cleveland Park", "region": "DC", "lat": 38.93, "lon": -77.056, "rents": [1650, 2200, 3200], "crime": 0.31, "safety": 10, "safetySource": "DC police 2025 incidents within ¾ mile, per resident", "q": "Cleveland Park, Washington, DC", "cl": "Cleveland Park", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/The_Broadmoor.jpg/960px-The_Broadmoor.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:The_Broadmoor.jpg", "credit": "AgnosticPreachersKid", "license": "CC BY-SA 3.0"},
+  {"name": "Columbia Heights", "region": "DC", "lat": 38.9283, "lon": -77.0324, "rents": [1650, 2200, 3000], "crime": 3.49, "safety": 4, "safetySource": "DC police 2025 incidents within ¾ mile, per resident", "q": "Columbia Heights, Washington, DC", "cl": "Columbia Heights", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Tivoli_Theatre_%28cropped%29.jpeg/960px-Tivoli_Theatre_%28cropped%29.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Tivoli_Theatre_(cropped).jpeg", "credit": "Nashpaul", "license": "CC BY-SA 3.0"},
+  {"name": "Brookland", "region": "DC", "lat": 38.933, "lon": -76.994, "rents": [1550, 2000, 2700], "crime": 3.73, "safety": 4, "safetySource": "DC police 2025 incidents within ¾ mile, per resident", "q": "Brookland, Washington, DC", "cl": "Brookland", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Brookland_-_Washington%2C_D.C.jpg/960px-Brookland_-_Washington%2C_D.C.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Brookland_-_Washington,_D.C.jpg", "credit": "APK", "license": "CC BY-SA 4.0"},
+  {"name": "Petworth", "region": "DC", "lat": 38.942, "lon": -77.025, "rents": [1500, 1950, 2700], "crime": 3.76, "safety": 4, "safetySource": "DC police 2025 incidents within ¾ mile, per resident", "q": "Petworth, Washington, DC", "cl": "Petworth", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Row_Homes_in_Petworth_-_panoramio_%282%29_%28cropped%29.jpg/960px-Row_Homes_in_Petworth_-_panoramio_%282%29_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Row_Homes_in_Petworth_-_panoramio_(2)_(cropped).jpg", "credit": "Greg Gebhardt", "license": "CC BY-SA 3.0"},
+  {"name": "Fort Totten / Takoma", "region": "DC", "lat": 38.97, "lon": -77.012, "rents": [1450, 1850, 2500], "crime": 2.37, "safety": 5, "safetySource": "DC police 2025 incidents within ¾ mile, per resident", "q": "Takoma, Washington, DC", "cl": "Takoma", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Takoma_Masonic_Building_DC.jpg/960px-Takoma_Masonic_Building_DC.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Takoma_Masonic_Building_DC.jpg", "credit": "Farragutful", "license": "CC BY-SA 3.0"},
+  {"name": "Anacostia", "region": "DC", "lat": 38.864, "lon": -76.986, "rents": [1200, 1500, 1900], "crime": 5.39, "safety": 3, "safetySource": "DC police 2025 incidents within ¾ mile, per resident", "q": "Anacostia, Washington, DC", "cl": "Anacostia", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Anacostia_Historic_District_04.jpg/960px-Anacostia_Historic_District_04.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Anacostia_Historic_District_04.jpg", "credit": "J. C. Money", "license": "Public domain"},
+  {"name": "Congress Heights", "region": "DC", "lat": 38.842, "lon": -76.997, "rents": [1100, 1400, 1800], "crime": 10.83, "safety": 1, "safetySource": "DC police 2025 incidents within ¾ mile, per resident", "q": "Congress Heights, Washington, DC", "cl": "Congress Heights", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Congress_Heights_Washington_DC.jpg/960px-Congress_Heights_Washington_DC.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Congress_Heights_Washington_DC.jpg", "credit": "Eric T. Gunther", "license": "CC BY 3.0"},
+  {"name": "Rosslyn / Courthouse (Arlington)", "region": "NOVA", "lat": 38.893, "lon": -77.08, "rents": [2100, 2600, 3600], "crime": 2.81, "safety": 5, "safetySource": "FBI 2025 data, Arlington County Police, whole department area", "q": "Rosslyn, Arlington, VA", "cl": "Rosslyn", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Rosslyn_aerial_view%2C_September_2018.JPG/960px-Rosslyn_aerial_view%2C_September_2018.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Rosslyn_aerial_view,_September_2018.JPG", "credit": "Pi.1415926535", "license": "CC BY-SA 3.0"},
+  {"name": "Crystal City / Pentagon City", "region": "NOVA", "lat": 38.859, "lon": -77.054, "rents": [2100, 2600, 3600], "crime": 2.81, "safety": 5, "safetySource": "FBI 2025 data, Arlington County Police, whole department area", "q": "Crystal City, Arlington, VA", "cl": "Crystal City", "photo": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Crystal_City%2C_VA_2016.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled", "photoPage": "https://commons.wikimedia.org/wiki/File:Crystal_City,_VA_2016.png", "credit": "ERM1130", "license": "CC BY-SA 4.0"},
+  {"name": "Clarendon / Ballston (Arlington)", "region": "NOVA", "lat": 38.885, "lon": -77.1, "rents": [2050, 2550, 3500], "crime": 2.81, "safety": 5, "safetySource": "FBI 2025 data, Arlington County Police, whole department area", "q": "Clarendon, Arlington, VA", "cl": "Clarendon", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Clarendon.jpg/960px-Clarendon.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Clarendon.jpg", "credit": "Wikipedian1234", "license": "CC0"},
+  {"name": "Old Town Alexandria", "region": "NOVA", "lat": 38.8048, "lon": -77.0469, "rents": [1950, 2400, 3300], "crime": 1.44, "safety": 7, "safetySource": "FBI 2025 data, Alexandria Police, whole department area", "q": "Old Town, Alexandria, VA", "cl": "Old Town Alexandria", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Old_Town_Alexandria_from_George_Washington_Masonic_National_Memorial.jpg/960px-Old_Town_Alexandria_from_George_Washington_Masonic_National_Memorial.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Old_Town_Alexandria_from_George_Washington_Masonic_National_Memorial.jpg", "credit": "Ben Schumin", "license": "CC BY-SA 3.0"},
+  {"name": "Tysons", "region": "NOVA", "lat": 38.9187, "lon": -77.2311, "rents": [2000, 2450, 3300], "crime": 1.07, "safety": 8, "safetySource": "FBI 2025 data, Fairfax County Police, whole department area", "q": "Tysons, VA", "cl": "Tysons", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/CapitalOneSky1057-112122.jpg/960px-CapitalOneSky1057-112122.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:CapitalOneSky1057-112122.jpg", "credit": "Duane Lempke", "license": "CC BY-SA 4.0"},
+  {"name": "Del Ray / Potomac Yard (Alexandria)", "region": "NOVA", "lat": 38.826, "lon": -77.057, "rents": [1850, 2300, 3100], "crime": 1.44, "safety": 7, "safetySource": "FBI 2025 data, Alexandria Police, whole department area", "q": "Del Ray, Alexandria, VA", "cl": "Del Ray", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Del_Ray_Music_Festival_%2836204309742%29.jpg/960px-Del_Ray_Music_Festival_%2836204309742%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Del_Ray_Music_Festival_(36204309742).jpg", "credit": "S Pakhrin", "license": "CC BY 2.0"},
+  {"name": "Falls Church / Merrifield", "region": "NOVA", "lat": 38.876, "lon": -77.2, "rents": [1850, 2300, 3000], "crime": 1.07, "safety": 8, "safetySource": "FBI 2025 data, Fairfax County Police, whole department area", "q": "Merrifield, VA", "cl": "Falls Church", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Montessori_School-Cedar_Lane_-_panoramio.jpg/960px-Montessori_School-Cedar_Lane_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Montessori_School-Cedar_Lane_-_panoramio.jpg", "credit": "Idawriter", "license": "CC BY-SA 3.0"},
+  {"name": "Reston", "region": "NOVA", "lat": 38.9586, "lon": -77.357, "rents": [1750, 2150, 2750], "crime": 1.07, "safety": 8, "safetySource": "FBI 2025 data, Fairfax County Police, whole department area", "q": "Reston, VA", "cl": "Reston", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Reston_Town_Center_%286781037952%29.jpg/960px-Reston_Town_Center_%286781037952%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Reston_Town_Center_(6781037952).jpg", "credit": "Payton Chung", "license": "CC BY 2.0"},
+  {"name": "Ashburn (Loudoun)", "region": "NOVA", "lat": 39.0438, "lon": -77.4874, "rents": [1650, 2000, 2550], "crime": 0.73, "safety": 9, "safetySource": "FBI 2025 data, Loudoun County Sheriff, whole department area", "q": "Ashburn, VA", "cl": "Ashburn", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Ashburn_Library_%28LCPL%29_from_parking_lot.jpg/960px-Ashburn_Library_%28LCPL%29_from_parking_lot.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Ashburn_Library_(LCPL)_from_parking_lot.jpg", "credit": "Vahurzpu", "license": "CC BY-SA 4.0"},
+  {"name": "Fairfax / Fair Oaks", "region": "NOVA", "lat": 38.858, "lon": -77.34, "rents": [1600, 2000, 2500], "crime": 1.07, "safety": 8, "safetySource": "FBI 2025 data, Fairfax County Police, whole department area", "q": "Fairfax, VA", "cl": "Fairfax", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Old_Town_Hall_%28Fairfax%2C_Virginia%29_%2853890424273%29.jpg/960px-Old_Town_Hall_%28Fairfax%2C_Virginia%29_%2853890424273%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Old_Town_Hall_(Fairfax,_Virginia)_(53890424273).jpg", "credit": "ajay_suresh", "license": "CC BY 2.0"},
+  {"name": "Herndon / Chantilly", "region": "NOVA", "lat": 38.91, "lon": -77.4, "rents": [1600, 1950, 2450], "crime": 1.9, "safety": 6, "safetySource": "FBI 2025 data, Herndon Police and Fairfax County Police (average), whole department area", "q": "Herndon, VA", "cl": "Herndon", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Herndon%2C_VA.jpg/960px-Herndon%2C_VA.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Herndon,_VA.jpg", "credit": "Dion Hinchcliffe", "license": "CC BY-SA 2.0"},
+  {"name": "Springfield / Annandale", "region": "NOVA", "lat": 38.8, "lon": -77.19, "rents": [1500, 1850, 2350], "crime": 1.07, "safety": 8, "safetySource": "FBI 2025 data, Fairfax County Police, whole department area", "q": "Springfield, VA", "cl": "Springfield", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Springfield_Town_Center_and_environs%2C_October_24%2C_2014_-_9.jpeg/960px-Springfield_Town_Center_and_environs%2C_October_24%2C_2014_-_9.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Springfield_Town_Center_and_environs,_October_24,_2014_-_9.jpeg", "credit": "Ser Amantio di Nicolao", "license": "CC BY-SA 3.0"},
+  {"name": "West End Alexandria", "region": "NOVA", "lat": 38.817, "lon": -77.13, "rents": [1500, 1800, 2300], "crime": 1.44, "safety": 7, "safetySource": "FBI 2025 data, Alexandria Police, whole department area", "q": "Alexandria, VA 22304", "cl": "West End Alexandria", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Skyscrapers_on_King_Street%2CWest_End%2C_Alexandria%2C_Virginia.JPG/960px-Skyscrapers_on_King_Street%2CWest_End%2C_Alexandria%2C_Virginia.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Skyscrapers_on_King_Street,West_End,_Alexandria,_Virginia.JPG", "credit": "Wikimedia Commons contributor", "license": "CC BY 3.0"},
+  {"name": "Woodbridge (Prince William)", "region": "NOVA", "lat": 38.6582, "lon": -77.2497, "rents": [1400, 1700, 2100], "crime": 2.14, "safety": 6, "safetySource": "FBI 2025 data, Prince William County Police, whole department area", "q": "Woodbridge, VA", "cl": "Woodbridge", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Woodbridge%2C_Virginia_Railway_Station.jpg/960px-Woodbridge%2C_Virginia_Railway_Station.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Woodbridge,_Virginia_Railway_Station.jpg", "credit": "Khalid Mahmood", "license": "CC BY-SA 3.0"},
+  {"name": "Bethesda", "region": "MOCO", "lat": 38.9847, "lon": -77.0947, "rents": [2100, 2550, 3600], "crime": 1.18, "safety": 8, "safetySource": "Montgomery County Police 2025 incidents within 1.5 miles, per resident", "q": "Bethesda, MD", "cl": "Bethesda", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Bethesda_Montage.jpg/960px-Bethesda_Montage.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Bethesda_Montage.jpg", "credit": "westroopnerd", "license": "CC BY-SA 4.0"},
+  {"name": "Chevy Chase", "region": "MOCO", "lat": 38.965, "lon": -77.083, "rents": [2000, 2450, 3400], "crime": 0.97, "safety": 8, "safetySource": "Montgomery County Police 2025 incidents within 1.5 miles, per resident", "q": "Chevy Chase, MD", "cl": "Chevy Chase", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/National_4-H_Youth_Conference_Center_where_Agriculture_Secretary_Tom_Vilsack_spoke_with_National_Youth_Leadership%2C_on_Monday%2C_April_8%2C_2013%2C_in_Chevy_Chase%2C_MD.jpg/960px-thumbnail.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:National_4-H_Youth_Conference_Center_where_Agriculture_Secretary_Tom_Vilsack_spoke_with_National_Youth_Leadership,_on_Monday,_April_8,_2013,_in_Chevy_Chase,_MD.jpg", "credit": "USDA", "license": "Public domain"},
+  {"name": "Rockville / Pike & Rose", "region": "MOCO", "lat": 39.048, "lon": -77.118, "rents": [1750, 2150, 2800], "crime": 1.29, "safety": 7, "safetySource": "Montgomery County Police 2025 incidents within 1.5 miles, per resident", "q": "Rockville, MD", "cl": "Rockville", "photo": "https://upload.wikimedia.org/wikipedia/commons/1/1d/Rockville%2C_Maryland_Infobox_Montage_1.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled", "photoPage": "https://commons.wikimedia.org/wiki/File:Rockville,_Maryland_Infobox_Montage_1.png", "credit": "Illegitimate Barrister (montage)", "license": "CC BY-SA 3.0"},
+  {"name": "Silver Spring", "region": "MOCO", "lat": 38.994, "lon": -77.029, "rents": [1650, 2000, 2700], "crime": 2.27, "safety": 5, "safetySource": "Montgomery County Police 2025 incidents within 1.5 miles, per resident", "q": "Silver Spring, MD", "cl": "Silver Spring", "photo": "https://upload.wikimedia.org/wikipedia/commons/4/48/Silver_Spring_Montage.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled", "photoPage": "https://commons.wikimedia.org/wiki/File:Silver_Spring_Montage.jpg", "credit": "Farragutful", "license": "CC BY-SA 3.0"},
+  {"name": "Gaithersburg / Germantown", "region": "MOCO", "lat": 39.14, "lon": -77.21, "rents": [1500, 1850, 2350], "crime": 2.06, "safety": 6, "safetySource": "Montgomery County Police 2025 incidents within 1.5 miles, per resident", "q": "Gaithersburg, MD", "cl": "Gaithersburg", "photo": "https://upload.wikimedia.org/wikipedia/commons/5/58/Gaithersburg%2C_Maryland%2C_Infobox_Montage_1.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled", "photoPage": "https://commons.wikimedia.org/wiki/File:Gaithersburg,_Maryland,_Infobox_Montage_1.png", "credit": "Illegitimate Barrister (montage)", "license": "CC BY-SA 3.0"},
+  {"name": "Wheaton", "region": "MOCO", "lat": 39.039, "lon": -77.055, "rents": [1450, 1800, 2300], "crime": 1.33, "safety": 7, "safetySource": "Montgomery County Police 2025 incidents within 1.5 miles, per resident", "q": "Wheaton, MD", "cl": "Wheaton", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Downtown_Wheaton%2C_Maryland.jpg/960px-Downtown_Wheaton%2C_Maryland.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Downtown_Wheaton,_Maryland.jpg", "credit": "Farragutful", "license": "CC BY-SA 4.0"},
+  {"name": "Takoma Park", "region": "MOCO", "lat": 38.9779, "lon": -77.0075, "rents": [1450, 1750, 2300], "crime": 4.03, "safety": 3, "safetySource": "Montgomery County Police 2025 incidents within 1.5 miles, per resident", "q": "Takoma Park, MD", "cl": "Takoma Park", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Takoma_Park_downtown.JPG/960px-Takoma_Park_downtown.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Takoma_Park_downtown.JPG", "credit": "Farragutful", "license": "CC BY-SA 3.0"},
+  {"name": "National Harbor / Oxon Hill", "region": "PG", "lat": 38.795, "lon": -76.99, "rents": [1650, 2000, 2550], "crime": 3.5, "safety": 4, "safetySource": "Prince George's County Police 2025 incidents within 1.5 miles, per resident", "q": "National Harbor, MD", "cl": "National Harbor", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/National_Harbor_Aerial.jpg/960px-National_Harbor_Aerial.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:National_Harbor_Aerial.jpg", "credit": "Devin Morris", "license": "CC BY-SA 4.0"},
+  {"name": "College Park / Hyattsville", "region": "PG", "lat": 38.975, "lon": -76.94, "rents": [1500, 1850, 2400], "crime": 1.86, "safety": 6, "safetySource": "Prince George's County Police 2025, county-wide (local city police data isn't published)", "q": "College Park, MD", "cl": "College Park", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/City_Hall_College_Park_MD.jpg/960px-City_Hall_College_Park_MD.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:City_Hall_College_Park_MD.jpg", "credit": "Blacktupelo", "license": "CC BY-SA 4.0"},
+  {"name": "Largo / Bowie", "region": "PG", "lat": 38.897, "lon": -76.83, "rents": [1450, 1800, 2250], "crime": 3.55, "safety": 4, "safetySource": "Prince George's County Police 2025 incidents within 1.5 miles, per resident", "q": "Largo, MD", "cl": "Largo", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Largo_Becon.jpg/960px-Largo_Becon.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Largo_Becon.jpg", "credit": "Elvert Barnes", "license": "CC BY-SA 2.0"},
+  {"name": "Greenbelt / Laurel", "region": "PG", "lat": 39.004, "lon": -76.875, "rents": [1400, 1700, 2100], "crime": 1.86, "safety": 6, "safetySource": "Prince George's County Police 2025, county-wide (local city police data isn't published)", "q": "Greenbelt, MD", "cl": "Greenbelt", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Roosevelt_Center_%285575827493%29.jpg/960px-Roosevelt_Center_%285575827493%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "photoPage": "https://commons.wikimedia.org/wiki/File:Roosevelt_Center_(5575827493).jpg", "credit": "Payton Chung", "license": "CC BY 2.0"}
+];
+
+// ---- Campuses ----
+const GEORGETOWN_U = [38.9076, -77.0723];     // Georgetown University main campus
+const JOHNS_HOPKINS_DC = [38.8928, -77.0187]; // Johns Hopkins Bloomberg Center, 555 Pennsylvania Ave NW
+const CAMPUS_LABEL = { both: "both campuses (average)", gu: "Georgetown U", jhu: "Johns Hopkins DC" };
+function miles(lat1, lon1, lat2, lon2) {
+  const R = 3958.8, toRad = d => d * Math.PI / 180;
+  const a = Math.sin(toRad(lat2 - lat1) / 2) ** 2
+    + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(toRad(lon2 - lon1) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+const distGU = a => miles(a.lat, a.lon, ...GEORGETOWN_U);
+const distJHU = a => miles(a.lat, a.lon, ...JOHNS_HOPKINS_DC);
+const campusDist = (a, c) => c === "gu" ? distGU(a) : c === "jhu" ? distJHU(a) : (distGU(a) + distJHU(a)) / 2;
+
+// English basement estimate: about 82% of the area's typical 1BR rent
+const basementRent = a => Math.round(a.rents[1] * 0.82 / 50) * 50;
+
+// Listing search links
+const zillowUrl = a => `https://www.zillow.com/homes/for_rent/${encodeURIComponent(a.q)}_rb/`;
+const craigslistUrl = (query, maxPrice) =>
+  `https://washingtondc.craigslist.org/search/apa?query=${encodeURIComponent(query)}${maxPrice ? `&max_price=${maxPrice}` : ""}`;
+
+function progressiveTax(income, brackets) {
+  let tax = 0, lower = 0;
+  for (const [upper, rate] of brackets) {
+    if (income <= lower) break;
+    tax += (Math.min(income, upper) - lower) * rate;
+    lower = upper;
+  }
+  return tax;
+}
+
+function takeHome(salary, pretax, jur) {
+  const income = Math.max(0, salary - pretax);
+  const federal = progressiveTax(Math.max(0, income - FED_STANDARD_DEDUCTION), FEDERAL);
+  const state = JURISDICTIONS[jur].tax(income);
+  const fica = Math.min(salary, SS_WAGE_BASE) * SS_RATE + salary * MEDICARE
+             + Math.max(0, salary - ADD_MEDICARE_AT) * ADD_MEDICARE;
+  return { federal, state, fica, net: salary - pretax - federal - state - fica };
+}
+
+function budgets(salary, debt, pretax, jur) {
+  const t = takeHome(salary, pretax, jur);
+  const gross = salary / 12, net = t.net / 12;
+  let comfortable = .25 * net;
+  let recommended = Math.min(.30 * gross, .40 * net);
+  let stretch = .35 * gross;
+  if (debt > 0) { // keep rent + debt under 36% (43% for stretch) of gross
+    const cap = Math.max(0, .36 * gross - debt);
+    comfortable = Math.min(comfortable, cap);
+    recommended = Math.min(recommended, cap);
+    stretch = Math.min(stretch, Math.max(0, .43 * gross - debt));
+  }
+  return { t, net, pretax, comfortable, recommended, stretch };
+}
+
+function rate(rent, b) {
+  if (rent <= b.comfortable) return "comfortable";
+  if (rent <= b.recommended) return "affordable";
+  if (rent <= b.stretch) return "stretch";
+  return "over";
+}
+
+const $ = id => document.getElementById(id);
+const money = x => "$" + Math.round(x).toLocaleString("en-US");
+const parse = el => Number(el.value.replace(/[^0-9.]/g, "")) || 0;
+const TIERS = ["comfortable", "recommended", "stretch"];
+
+// Each person's share of the rent (weights that add up to 1).
+function shareWeights(s1, s2, partner, split) {
+  if (!partner) return [1, 0];
+  if (split === "even" || s1 + s2 === 0) return [0.5, 0.5];
+  return [s1 / (s1 + s2), s2 / (s1 + s2)];
+}
+
+// Household budget: the highest rent where every person's share stays
+// within their own budget for that tier.
+function household(people, weights) {
+  const h = {};
+  for (const tier of TIERS) {
+    h[tier] = Math.min(...people.map((p, i) => weights[i] > 0 ? p[tier] / weights[i] : Infinity));
+  }
+  return h;
+}
+
+function render() {
+  const partner = $("hasPartner").checked;
+  $("partnerFields").hidden = !partner;
+  const split = document.querySelector('input[name="split"]:checked').value;
+  const area = $("area").value;
+  const shownJur = area === "all" ? "DC" : REGION_INFO[area].jur;
+
+  const s1 = parse($("salary")), s2 = partner ? parse($("pSalary")) : 0;
+  const w = shareWeights(s1, s2, partner, split);
+
+  // Budgets for each place you could live (taxes differ by state).
+  const byJur = {};
+  for (const jur of Object.keys(JURISDICTIONS)) {
+    const people = [budgets(s1, parse($("debt")), parse($("pretax")), jur)];
+    if (partner) people.push(budgets(s2, parse($("pDebt")), parse($("pPretax")), jur));
+    byJur[jur] = { people, b: partner ? household(people, w) : people[0] };
+  }
+  const { people, b } = byJur[shownJur];
+  const landlord = (s1 + s2) / 40;
+
+  const sharesText = rent => partner
+    ? `You ${money(rent * w[0])} · Partner ${money(rent * w[1])}`
+    : "";
+
+  const where = area === "all" ? "if you live in DC" : "living in " + REGION_INFO[area].name;
+  $("budgetTitle").textContent = (partner ? "Your household's monthly rent budget" : "Your monthly rent budget") + ` (${where})`;
+  for (const tier of TIERS) {
+    const id = "b" + tier[0].toUpperCase() + tier.slice(1);
+    $(id).textContent = money(b[tier]);
+    $(id + "Shares").textContent = sharesText(b[tier]);
+    $(id + "Shares").hidden = !partner;
+  }
+  $("budgetCompare").textContent = "Comfortable budget by where you live (state taxes differ): "
+    + Object.entries(JURISDICTIONS).map(([k, j]) => `${j.label} ${money(byJur[k].b.comfortable)}`).join(" · ")
+    + ". The recommended and stretch budgets are based on gross pay, so they're about the same everywhere.";
+  $("landlordNote").textContent = s1 + s2
+    ? `Landlord 40x rule: most DMV landlords want ${partner ? "your combined income" : "your salary"} to be at least 40 times the rent, so they'll usually approve up to ${money(landlord)}/month without a guarantor.`
+    : "";
+
+  // Tax table
+  const rowsFor = p => [["Pre-tax deductions", p.pretax], ["Federal income tax", p.t.federal],
+    [JURISDICTIONS[shownJur].taxLabel, p.t.state], ["Social Security + Medicare", p.t.fica]];
+  let tax = partner ? "<tr><th></th><th>You</th><th>Partner</th><th>Total</th></tr>" : "";
+  rowsFor(people[0]).forEach(([label], r) => {
+    const vals = people.map(p => rowsFor(p)[r][1]);
+    if (vals.every(v => !v)) return;
+    const cells = partner ? [...vals, vals[0] + vals[1]] : vals;
+    tax += `<tr><td>${label}</td>${cells.map(v => `<td>${money(v)}</td>`).join("")}</tr>`;
+  });
+  const nets = people.map(p => p.t.net);
+  const netCells = partner ? [...nets, nets[0] + nets[1]] : nets;
+  tax += `<tr class="total"><td>Take-home pay</td>${netCells.map(v => `<td>${money(v)}</td>`).join("")}</tr>`
+       + `<tr><td>Per month</td>${netCells.map(v => `<td>${money(v / 12)}</td>`).join("")}</tr>`;
+  $("taxTable").innerHTML = tax;
+  $("taxTitle").textContent = `Estimated yearly taxes (${area === "all" ? "living in DC" : JURISDICTIONS[shownJur].label})`;
+  $("taxNote").textContent = (partner ? "Each of you taxed as a single filer" : "Single filer")
+    + ", standard deduction, no credits." + (partner ? " If you're married and file jointly, your taxes may be a bit lower." : "");
+
+  // ---- Neighborhood cards ----
+  const campus = $("campus").value, sortBy = $("sortBy").value;
+  const maxDist = Number($("maxDist").value), minSafety = Number($("minSafety").value);
+  const affordOnly = $("affordOnly").checked;
+  const budgetFor = a => byJur[REGION_INFO[a.region].jur].b;
+  const fitsBudget = a => {
+    const rb = budgetFor(a);
+    return a.rents.some(r => r <= rb.recommended) || (!partner && a.rents[2] / 2 <= rb.recommended)
+      || (a.region === "DC" && basementRent(a) <= rb.recommended);
+  };
+
+  let list = AREAS.filter(a => (area === "all" || a.region === area)
+    && campusDist(a, campus) <= maxDist && a.safety >= minSafety && (!affordOnly || fitsBudget(a)));
+  const sorters = {
+    distance: (x, y) => campusDist(x, campus) - campusDist(y, campus),
+    safety: (x, y) => y.safety - x.safety || campusDist(x, campus) - campusDist(y, campus),
+    price: (x, y) => x.rents[1] - y.rents[1],
+  };
+  list.sort(sorters[sortBy]);
+
+  const pill = (r, rb) => `<span class="pill ${rate(r, rb)}"${partner ? ` title="${sharesText(r)}"` : ""}>${money(r)}</span>`;
+  $("count").textContent = `Showing ${list.length} of ${AREAS.length} areas.` + (partner ? " Hover over a price to see each person's share." : "");
+  $("cards").innerHTML = list.map(a => {
+    const rb = budgetFor(a);
+    const level = a.safety >= 7 ? "safe-high" : a.safety >= 5 ? "safe-mid" : "safe-low";
+    const rows = [["Studio", a.rents[0]], ["1BR", a.rents[1]], ["2BR", a.rents[2]]];
+    if (!partner) rows.push(["2BR, your half", a.rents[2] / 2]);
+    if (a.region === "DC") rows.push(["English basement", basementRent(a)]);
+    const budgetMax = Math.round(rb.stretch / 50) * 50;
+    return `<article class="area">
+      <div class="photo"><img loading="lazy" src="${a.photo}" alt="${a.name}">
+        <span class="safety ${level}" title="${a.crime} violent crimes per 1,000 residents. ${a.safetySource}">Safety ${a.safety}/10</span></div>
+      <div class="body">
+        <div><div class="region-tag">${REGION_INFO[a.region].name}</div><h3>${a.name}</h3></div>
+        <div class="dist"><span>Georgetown U <b>${distGU(a).toFixed(1)} mi</b></span><span>Johns Hopkins DC <b>${distJHU(a).toFixed(1)} mi</b></span></div>
+        <div class="rentgrid">${rows.map(([k, r]) => `<span>${k}</span>${pill(r, rb)}`).join("")}</div>
+        <div class="safety-why">${a.crime.toFixed(1)} violent crimes per 1,000 residents (2025)</div>
+        <div class="links">Find listings: <a href="${zillowUrl(a)}" target="_blank" rel="noopener">Zillow</a> · <a href="${craigslistUrl(a.cl, budgetMax)}" target="_blank" rel="noopener">Craigslist</a>${a.region === "DC" ? ` · <a href="${craigslistUrl("english basement " + a.cl, budgetMax)}" target="_blank" rel="noopener">English basements</a>` : ""}</div>
+        <div class="credit">Photo: <a href="${a.photoPage}" target="_blank" rel="noopener">${a.credit}</a>, ${a.license}</div>
+      </div></article>`;
+  }).join("") || `<p class="note">No areas match these filters. Try a larger distance or a lower safety score.</p>`;
+
+  // ---- Best matches ----
+  const best = AREAS.filter(a => (area === "all" || a.region === area) && a.safety >= 6)
+    .map(a => {
+      const rb = budgetFor(a);
+      const unit = a.rents[1] <= rb.recommended ? ["1BR", a.rents[1]] : a.rents[0] <= rb.recommended ? ["Studio", a.rents[0]]
+        : (a.region === "DC" && basementRent(a) <= rb.recommended) ? ["English basement", basementRent(a)] : null;
+      return unit && { a, unit };
+    }).filter(Boolean)
+    .sort((x, y) => campusDist(x.a, campus) - campusDist(y.a, campus)).slice(0, 6);
+  $("best").innerHTML = best.length
+    ? best.map(({ a, unit }) => `<li><strong>${a.name}</strong>: ${unit[0]} ~${money(unit[1])}${partner ? ` (${sharesText(unit[1])})` : ""}. Safety ${a.safety}/10, ${campusDist(a, campus).toFixed(1)} mi to ${CAMPUS_LABEL[campus]}.</li>`).join("")
+    : `<li>Nothing matches yet. Try ${partner ? "a different split" : "partner mode or the roommate prices"}, or a lower safety filter below.</li>`;
+
+  // ---- English basements (DC) ----
+  const dcAreas = AREAS.filter(a => a.region === "DC").sort(sorters.distance);
+  const dcb = byJur.DC.b;
+  $("basements").innerHTML = "<tr><th>Neighborhood</th><th>Typical English basement</th><th>Safety</th><th>To Georgetown U</th><th>To Johns Hopkins DC</th><th>Listings</th></tr>"
+    + dcAreas.map(a => {
+      const lo = Math.round(a.rents[1] * 0.75 / 50) * 50, hi = Math.round(a.rents[1] * 0.9 / 50) * 50;
+      return `<tr><td>${a.name}</td><td><span class="pill ${rate(basementRent(a), dcb)}">${money(lo)}–${money(hi)}</span></td>
+        <td>${a.safety}/10</td><td>${distGU(a).toFixed(1)} mi</td><td>${distJHU(a).toFixed(1)} mi</td>
+        <td><a href="${craigslistUrl("english basement " + a.cl, Math.round(dcb.stretch / 50) * 50)}" target="_blank" rel="noopener">Craigslist</a> · <a href="${zillowUrl(a)}" target="_blank" rel="noopener">Zillow</a></td></tr>`;
+    }).join("");
+}
+
+function formatInput(el) {
+  const n = parse(el);
+  el.value = n ? n.toLocaleString("en-US") : "0";
+}
+
+function linkSlider(inputId, sliderId) {
+  $(inputId).addEventListener("input", () => { $(sliderId).value = parse($(inputId)); });
+  $(sliderId).addEventListener("input", e => {
+    $(inputId).value = Number(e.target.value).toLocaleString("en-US");
+    render();
+  });
+}
+
+["salary", "debt", "pretax", "pSalary", "pDebt", "pPretax"].forEach(id => {
+  $(id).addEventListener("input", render);
+  $(id).addEventListener("blur", () => formatInput($(id)));
+});
+linkSlider("salary", "salaryRange");
+linkSlider("pSalary", "pSalaryRange");
+$("hasPartner").addEventListener("change", render);
+["area", "campus", "sortBy", "maxDist", "minSafety", "affordOnly"].forEach(id => $(id).addEventListener("change", render));
+document.querySelectorAll('input[name="split"]').forEach(r => r.addEventListener("change", render));
+render();
+</script>
+</body>
+</html>
